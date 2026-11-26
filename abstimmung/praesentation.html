@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Schicksalsschlag – Präsentation</title>
+<style>
+  :root { --bg:#0b0b0b; --fg:#f2e6c4; --gold:#c9a54c; --mute:#8a857a; --rot:#d63b2e; --gruen:#2ea85a; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html,body { height:100%; background:#000; color:var(--fg); font-family:Georgia,"Times New Roman",serif; overflow:hidden; }
+  body.run { cursor:none; }
+  .slide { position:absolute; inset:0; display:none; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:6vh 7vw; background:var(--bg); }
+  .slide.on { display:flex; }
+  .kicker { font-family:Arial,Helvetica,sans-serif; font-size:2.4vh; letter-spacing:.4em; color:var(--gold); text-transform:uppercase; font-weight:700; }
+  h1 { font-size:10vh; letter-spacing:.05em; margin:2vh 0 1vh; }
+  h2 { font-size:6.5vh; margin:2vh 0; }
+  .rule { width:20vw; height:2px; background:var(--gold); margin:2vh auto; }
+  .lead { font-size:4vh; color:#cfc6ad; line-height:1.35; }
+  .gold { color:var(--gold); }
+  .small { font-family:Arial,Helvetica,sans-serif; font-size:2.2vh; color:var(--mute); margin-top:3vh; }
+  video, iframe { position:absolute; inset:0; width:100%; height:100%; border:0; background:#000; }
+  .ph { font-family:Arial,Helvetica,sans-serif; color:var(--mute); font-size:2.6vh; border:2px dashed #444; padding:4vh 5vw; border-radius:1vh; }
+  .doc { background:#f5f1e6; color:#1a1a1a; font-family:"Courier New",monospace; text-align:left; padding:4vh 4vw; width:70vw; border-radius:.6vh; box-shadow:0 0 6vh rgba(201,165,76,.25); font-size:2.8vh; line-height:1.55; }
+  .doc .hd { font-family:Arial,Helvetica,sans-serif; font-weight:700; letter-spacing:.15em; font-size:2vh; color:#555; border-bottom:1px solid #aaa; padding-bottom:1vh; margin-bottom:1.5vh; }
+  .doc .hl { background:#ffe46b; }
+  .doc .red { color:#b00; font-weight:700; }
+  .line { opacity:0; transform:translateY(1vh); transition:opacity .6s, transform .6s; }
+  .line.in { opacity:1; transform:none; }
+  .chat { width:46vw; background:#0b141a; border-radius:2vh; padding:3vh 2.4vw; font-family:Arial,Helvetica,sans-serif; text-align:left; }
+  .chat .top { color:#e9edef; font-weight:700; font-size:2.6vh; border-bottom:1px solid #222; padding-bottom:1.5vh; margin-bottom:2vh; }
+  .bub { max-width:80%; padding:1.4vh 1.4vw; border-radius:1.2vh; margin:1.4vh 0; font-size:2.9vh; line-height:1.35; color:#e9edef; }
+  .bub small { display:block; text-align:right; font-size:1.7vh; color:#8696a0; margin-top:.6vh; }
+  .in1 { background:#202c33; } .out { background:#005c4b; margin-left:auto; }
+  .ig { width:44vw; background:#000; border:1px solid #333; border-radius:2vh; padding:3vh 2.4vw; font-family:Arial,Helvetica,sans-serif; text-align:left; }
+  .ig .top { display:flex; gap:1vw; align-items:center; color:#fff; font-weight:700; font-size:2.6vh; margin-bottom:3vh; }
+  .ig .av { width:5vh; height:5vh; border-radius:50%; background:repeating-linear-gradient(45deg,#555 0 6px,#777 6px 12px); filter:blur(2px); }
+  .ig .msg { background:#262626; color:#fff; border-radius:2.4vh; padding:1.6vh 1.6vw; font-size:3vh; line-height:1.4; display:inline-block; max-width:90%; }
+  .ig .ts { color:#8e8e8e; font-size:1.8vh; text-align:center; margin-bottom:2vh; }
+  .big-word { font-size:16vh; letter-spacing:.08em; }
+  #hud { position:fixed; right:1vw; bottom:1vh; font-family:Arial,Helvetica,sans-serif; font-size:1.5vh; color:#555; z-index:5; }
+  #setup { position:fixed; inset:0; background:rgba(0,0,0,.94); z-index:10; display:none; overflow:auto; padding:4vh 6vw; font-family:Arial,Helvetica,sans-serif; cursor:auto; }
+  #setup.on { display:block; }
+  #setup h3 { color:var(--gold); font-size:22px; margin-bottom:10px; }
+  #setup p { color:#bbb; font-size:14px; line-height:1.5; margin-bottom:12px; max-width:900px; }
+  #setup table { border-collapse:collapse; width:100%; max-width:900px; }
+  #setup td { padding:8px; border-bottom:1px solid #222; font-size:15px; color:#ddd; }
+  #setup button { background:var(--gold); color:#111; border:0; border-radius:8px; padding:12px 18px; font-weight:700; font-size:15px; cursor:pointer; margin-top:14px; }
+  .ok { color:#5fd68f; } .no { color:#d66; }
+</style>
+</head>
+<body>
+<div id="deck"></div>
+<div id="hud"></div>
+<div id="setup">
+  <h3>SCHICKSALSSCHLAG · Präsentation einrichten</h3>
+  <p>1. Videos von deinem Laptop zuordnen (sie bleiben auf deinem Gerät und werden nicht hochgeladen). Fehlende Videos zeigen einen Platzhalter.<br>
+  2. Regie separat öffnen: <b>regie.html</b> im selben Browser, zweites Fenster, PIN eingeben. Die Live-Folien folgen der Regie automatisch.<br>
+  3. Auf „Start“ klicken, dann Taste F für Vollbild auf dem Projektor.</p>
+  <table id="slots"></table>
+  <button id="go">Start</button>
+  <p style="margin-top:16px">Tasten: → / Leertaste / Presenter = weiter · ← = zurück · F = Vollbild · O = dieses Menü · B = Schwarz · auf Live-Folien zusätzlich S = Herzschlag an/aus, Q = QR, V = Verlauf, A = automatisch.</p>
+</div>
+
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  // Videos: "src" = mitgeliefert; sonst per Dateiauswahl (bleibt lokal).
+  var SLOTS = {
+    trailer:  { name:'Trailer SCHICKSALSSCHLAG' },
+    fight:    { name:'Fight-Video Dusan (V.5)' },
+    kameraA:  { name:'Film „Kamera A“ – Garage (1.2 / 2.2)' },
+    dashcam:  { name:'Film „Dashcam“ (5.1)' },
+    richter2: { name:'Film „Der Richter“ Teil 2 (5.6, optional)' },
+    image:    { name:'Imagefilm AUTHEN7IC (A.2)' },
+    mitro:    { name:'Mitro Media (A.2)' },
+    disclaimer: { name:'Disclaimer (tiefe Stimme)', src:'disclaimer.mp4' }
+  };
+  var S = [
+    { t:'html', note:'EINLASS 18:00 · Standbild', html:'<div class="kicker">Aktenheld präsentiert</div><h1>SCHICKSALSSCHLAG</h1><div class="rule"></div><div class="lead">Ein interaktives Kinoerlebnis.<br>Am Ende zählt Ihr Urteil.</div><div class="small">Bitte nehmen Sie Platz · Beginn 18:30 · Handy eingeschaltet lassen, Sie werden es brauchen</div>' },
+    { t:'html', note:'V.1 Nikola: Begrüßung + Aftermovie-Hinweis', html:'<h2>Herzlich willkommen</h2><div class="rule"></div><div class="lead">Heute Abend sind Sie keine Zuschauer.</div><div class="small">Der Abend wird für ein Aftermovie gefilmt und fotografiert.</div>' },
+    { t:'video', slot:'disclaimer', note:'V.2 Disclaimer, Saal dunkel' },
+    { t:'video', slot:'trailer', note:'V.3 Trailer' },
+    { t:'html', note:'V.4 Richter spricht zum Saal', html:'<div class="kicker">Landesgericht für Strafsachen · fiktiv</div><h2>Sie sind heute die Schöffen.</h2><div class="rule"></div><div class="lead">Sie hören die Anklage. Sie hören die Verteidigung.<br>Sie sehen die Beweise.</div><div class="lead gold" style="margin-top:3vh">Und dann entscheiden Sie.</div>' },
+    { t:'live', note:'V.4 LIVE · QR + Probeabstimmung (Regie: Probeabstimmung öffnen)' },
+    { t:'video', slot:'fight', note:'V.5 Der Kämpfer' },
+    { t:'black', note:'AKT I · Bühne voll („Bitte erheben Sie sich“)' },
+    { t:'video', slot:'kameraA', note:'1.2 Kamera A (ON 6)' },
+    { t:'html', note:'1.2 Blatt 2 · WhatsApp (StA liest vor)', html:'<div class="doc"><div class="hd">ON 18 · AUSWERTUNG MOBILTELEFON DES BESCHULDIGTEN</div><div>Nachricht an „Mama“, gesendet <b>23:08</b>:</div><div style="margin:2vh 0;font-size:3.4vh">„Hab ihn K.O. gehaut. Hoffentlich steht der nie wieder auf 😂“</div><div class="red">Anm. d. Beamtin: Die Nachricht lässt auf völlig fehlende Reue des Beschuldigten schließen.</div></div>' },
+    { t:'live', note:'1.4 LIVE · ZWISCHENURTEIL 1 (Regie öffnen)' },
+    { t:'black', note:'AKT II · Vernehmung Dusan, Zeuge Marliot' },
+    { t:'video', slot:'kameraA', note:'2.2 Kamera A nochmal, Zeitlupe Sek. 8–12 (Schubser)' },
+    { t:'black', note:'AKT III · 3.1 Verteidiger: Uhrzeit (Saal liest 23:13 / 23:08)' },
+    { t:'chat', note:'3.1 Chatverlauf ON 18 S. 12 (Zeile für Zeile mit →)' },
+    { t:'doc', note:'3.3 Arztbrief S. 1 (ON 8) – mit → Zeile für Zeile', hd:'ON 8 · ARZTBRIEF · UNFALLCHIRURGIE', lines:['Aufnahme: 14.03.2026, 23:41 Uhr','Schädelfraktur occipital','Epidurales Hämatom','Notoperation 01:40 Uhr','11 Tage Intensivstation','Verlust des Geruchssinns (Anosmie), voraussichtlich dauerhaft','Gleichgewichtsstörungen · 4 Monate Rehabilitation'] },
+    { t:'live', note:'3.4 LIVE · ZWISCHENURTEIL 2 (Regie öffnen)' },
+    { t:'doc', note:'4.1 Arztbrief S. 4 · Effektenliste – mit → Zeile für Zeile', hd:'ON 8 · SEITE 4 · PATIENTENEIGENTUM / EFFEKTENLISTE, NOTAUFNAHME', lines:['1 Mobiltelefon – nicht vorhanden (am Einsatzort verblieben)','1 Geldbörse, braun','1 Schlüsselbund','<span class="hl">1 Klappmesser (Arbeitsmesser), Klinge ca. 8 cm, rechte Hosentasche</span>','Blutalkohol bei Aufnahme: <b>1,6 Promille</b>'] },
+    { t:'ig', note:'4.2 Instagram-Drohung ON 23 (nicht vorlesen)' },
+    { t:'black', note:'4.3 Schlagabtausch' },
+    { t:'live', note:'4.4 LIVE · ZWISCHENURTEIL 3 (Regie öffnen)' },
+    { t:'video', slot:'dashcam', note:'5.1 Dashcam ON 24 · Saal komplett dunkel' },
+    { t:'doc', note:'5.2 StA: Blatt 3 · Position 14/1', hd:'ON 14 · SICHERSTELLUNGSPROTOKOLL', lines:['<span class="hl">14/1 Mobiltelefon, schwarz, Hülle schwarz. Fundort: am Boden, ca. 40 cm neben der rechten Hand des Verletzten. Kamera-App geöffnet, Videomodus.</span>','14/2 Bierdose, 0,5 l, angebrochen','14/3 Kappe, schwarz','Keine Waffen aufgefunden.'] },
+    { t:'html', note:'5.3 Rechtsbelehrung → am Ende 4 s IM ZWEIFEL', html:'<div class="big-word">IM ZWEIFEL</div>' },
+    { t:'black', note:'5.4 Schlussvorträge · 5.5 letztes Wort' },
+    { t:'video', slot:'richter2', note:'5.6 Film Der Richter Teil 2 (optional, sonst live)' },
+    { t:'live', note:'5.6 LIVE · SCHLUSSABSTIMMUNG (Regie öffnen) – danach Taste V für Verlauf' },
+    { t:'html', note:'A.1 Nikola · Verlauf (alternativ Live-Folie + Taste V)', html:'<div class="lead" style="font-size:6vh">„Ich war mir so sicher.“</div>' },
+    { t:'video', slot:'image', note:'A.2 Imagefilm AUTHEN7IC' },
+    { t:'video', slot:'mitro', note:'A.2 Mitro Media' },
+    { t:'html', note:'A.2 Manuel: Was ist aktenheld?', html:'<div class="kicker">aktenheld</div><h2>Werden Sie Partner.</h2><div class="rule"></div><div class="lead">aktenheld.at</div>' },
+    { t:'html', note:'A.3 Verlosung', html:'<div class="kicker">Verlosung</div><h2>3 × 2 Tickets</h2><div class="lead">XCC Fight Night · 5. Dezember</div><div class="small">Teilnahme: alle Gäste des heutigen Abends · Ziehung jetzt live · keine Barablöse</div>' },
+    { t:'html', note:'A.4 Abschluss', html:'<div class="kicker">Danke</div><h1>SCHICKSALSSCHLAG</h1><div class="rule"></div><div class="lead">Danke an Cineplexx, Juraczka, Mitro Media und alle Mitwirkenden.</div><div class="small">Fiktive Verhandlung. Alle Personen und Ereignisse sind frei erfunden.</div>' }
+  ];
+  var deck = $('deck'), idx = 0, step = 0, black = false, iframe = null;
+
+  // Folien bauen
+  S.forEach(function(s, i){
+    var d = document.createElement('div'); d.className = 'slide'; d.id = 's' + i;
+    if (s.t === 'html') d.innerHTML = s.html;
+    else if (s.t === 'black') d.style.background = '#000';
+    else if (s.t === 'doc') { d.innerHTML = '<div class="doc"><div class="hd">' + s.hd + '</div>' + s.lines.map(function(l){ return '<div class="line">' + l + '</div>'; }).join('') + '</div>'; }
+    else if (s.t === 'chat') d.innerHTML = '<div class="chat"><div class="top">Mama ❤️</div>' +
+      '<div class="line"><div class="bub in1">Und?? 🙏<small>22:51</small></div></div>' +
+      '<div class="line"><div class="bub out">Gewonnen Mama!! 🥊 2. Runde. Hab ihn K.O. gehaut. Hoffentlich steht der nie wieder auf 😂<small>23:08 ✓✓</small></div></div>' +
+      '<div class="line"><div class="bub in1">Sag sowas nicht 😄 Der arme Bub. Bin so stolz auf dich. Komm gut heim ❤️<small>23:09</small></div></div></div>';
+    else if (s.t === 'ig') d.innerHTML = '<div class="ig"><div class="top"><div class="av"></div>mladen.m03</div><div class="ts">19.07.2025, 01:12</div><div class="msg">glück gehabt du opfer. wenn ich dich irgendwo seh stech ich dich ab. schwör 🔪</div></div>';
+    else if (s.t === 'video') d.innerHTML = '<div class="ph">Video fehlt: ' + SLOTS[s.slot].name + '<br><br>Taste O → Video zuordnen</div>';
+    deck.appendChild(d);
+  });
+
+  // Videos zuordnen
+  var urls = {};
+  Object.keys(SLOTS).forEach(function(k){ if (SLOTS[k].src) urls[k] = SLOTS[k].src; });
+  function slotTable(){
+    var t = '';
+    Object.keys(SLOTS).forEach(function(k){
+      t += '<tr><td>' + SLOTS[k].name + '</td><td class="' + (urls[k] ? 'ok' : 'no') + '">' + (urls[k] ? (SLOTS[k].src && urls[k]===SLOTS[k].src ? 'mitgeliefert' : 'zugeordnet') : 'fehlt') + '</td><td><input type="file" accept="video/*" data-k="' + k + '"></td></tr>';
+    });
+    $('slots').innerHTML = t;
+    Array.prototype.forEach.call($('slots').querySelectorAll('input'), function(inp){
+      inp.onchange = function(){ var f = inp.files[0]; if (!f) return; urls[inp.dataset.k] = URL.createObjectURL(f); slotTable(); };
+    });
+  }
+  slotTable();
+  function openSetup(){ $('setup').classList.add('on'); document.body.classList.remove('run'); }
+  $('go').onclick = function(){ $('setup').classList.remove('on'); document.body.classList.add('run'); show(idx); };
+
+  function stopMedia(){
+    Array.prototype.forEach.call(document.querySelectorAll('video'), function(v){ v.pause(); v.remove(); });
+  }
+  function show(i){
+    idx = Math.max(0, Math.min(S.length - 1, i)); step = 0; black = false;
+    stopMedia();
+    Array.prototype.forEach.call(deck.children, function(c, j){ c.classList.toggle('on', j === idx); c.style.visibility = ''; });
+    var s = S[idx], el = deck.children[idx];
+    if (s.t === 'video' && urls[s.slot]) {
+      var v = document.createElement('video'); v.src = urls[s.slot]; v.playsInline = true; v.autoplay = true; v.controls = false;
+      el.appendChild(v); v.play().catch(function(){});
+    }
+    if (iframe) iframe.style.display = s.t === 'live' ? 'block' : 'none';
+    if (s.t === 'live') { try { iframe.contentWindow.postMessage({ ssKey:'a' }, '*'); iframe.contentWindow.postMessage({ ssKey:'nohelp' }, '*'); } catch(e){} }
+    $('hud').textContent = (idx + 1) + '/' + S.length + ' · ' + s.note;
+  }
+  // Leinwand einmal laden und nie verschieben (sonst lädt sie neu)
+  iframe = document.createElement('iframe'); iframe.src = 'leinwand.html'; iframe.allow = 'autoplay; fullscreen';
+  iframe.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;display:none;z-index:2;background:#000';
+  iframe.onload = function(){ try { iframe.contentWindow.postMessage({ ssKey:'nohelp' }, '*'); } catch(e){} };
+  document.body.appendChild(iframe);
+
+  function next(){
+    var s = S[idx], el = deck.children[idx];
+    var lines = el.querySelectorAll('.line');
+    if (lines.length && step < lines.length) { lines[step].classList.add('in'); step++; return; }
+    show(idx + 1);
+  }
+  function prev(){ show(idx - 1); }
+  document.addEventListener('keydown', function(e){
+    if ($('setup').classList.contains('on')) { if (e.key === 'Escape') $('go').click(); return; }
+    var k = e.key;
+    if (S[idx].t === 'live' && /^[qvasbhQVASBH]$/.test(k)) { iframe.contentWindow.postMessage({ ssKey:k }, '*'); e.preventDefault(); return; }
+    if (k === 'ArrowRight' || k === ' ' || k === 'PageDown' || k === 'Enter') { next(); e.preventDefault(); }
+    else if (k === 'ArrowLeft' || k === 'PageUp' || k === 'Backspace') { prev(); e.preventDefault(); }
+    else if (k === 'Home') show(0);
+    else if (k === 'f' || k === 'F') { if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen(); }
+    else if (k === 'o' || k === 'O') openSetup();
+    else if (k === 'b' || k === 'B' || k === '.') { black = !black; deck.children[idx].style.visibility = black ? 'hidden' : ''; }
+  });
+  openSetup();
+})();
+</script>
+</body>
+</html>

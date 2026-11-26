@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Schicksalsschlag – Regie</title>
+<style>
+  :root { --bg:#111214; --card:#1b1c20; --fg:#eee; --mute:#8a8a90; --rot:#c8102e; --gruen:#1f8a4c; --acc:#c9a54c; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--fg); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; padding:16px; max-width:920px; margin:0 auto; }
+  h1 { font-size:20px; letter-spacing:.1em; } .mute { color:var(--mute); font-size:13px; line-height:1.45; }
+  .card { background:var(--card); border-radius:12px; padding:16px; margin-top:14px; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  button { border:0; border-radius:10px; padding:14px 16px; font-size:15px; font-weight:700; cursor:pointer; background:#2c2d33; color:var(--fg); }
+  button.on { background:var(--acc); color:#111; }
+  button.go { background:var(--gruen); } button.stop { background:var(--rot); } button.warn { background:#55331a; }
+  input { background:#0c0c0e; color:var(--fg); border:1px solid #333; border-radius:10px; padding:12px; font-size:16px; width:140px; }
+  input.n { width:90px; font-size:20px; font-weight:700; text-align:center; }
+  table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+  th, td { text-align:left; padding:8px 6px; border-bottom:1px solid #2a2a2e; font-size:15px; }
+  td.r { color:#ff6b7f; font-weight:700; } td.g { color:#5fd68f; font-weight:700; }
+  .status { font-size:18px; font-weight:700; margin-top:6px; }
+  .timer { font-size:44px; font-weight:800; font-variant-numeric:tabular-nums; color:var(--acc); }
+  #log { font-size:13px; color:var(--mute); margin-top:8px; min-height:18px; }
+  .offl { border:2px solid #55331a; }
+  label { font-size:14px; display:flex; gap:6px; align-items:center; }
+</style>
+</head>
+<body>
+<h1>SCHICKSALSSCHLAG · REGIE</h1>
+<p class="mute">Steuert Handys und Leinwand. Nur auf dem Regie-Laptop öffnen. Die Leinwand (leinwand.html) läuft im <b>selben Browser</b> als zweites Fenster auf dem Projektor.</p>
+
+<div class="card">
+  <div class="row"><input id="pin" type="password" inputmode="numeric" placeholder="PIN" autocomplete="off"><span class="mute">Die PIN bleibt nur in diesem Browserfenster.</span></div>
+  <div class="status" id="status">Verbinde …</div>
+</div>
+
+<div class="card">
+  <div class="mute" style="margin-bottom:8px">1 · Abstimmung wählen</div>
+  <div class="row" id="rounds"></div>
+</div>
+
+<div class="card">
+  <div class="mute" style="margin-bottom:8px">2 · Ablauf (online)</div>
+  <div class="row">
+    <button class="go" id="bOpen">Öffnen · 60 s starten</button>
+    <button class="stop" id="bClose">Sofort schließen</button>
+    <button id="bShow">Ergebnis zeigen</button>
+    <button id="bHide">Ergebnis ausblenden</button>
+    <span class="timer" id="timer"></span>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <label><input type="checkbox" id="auto" checked style="width:auto"> Automatik: nach 60 s schließen und nach 2 s Ergebnis zeigen</label>
+  </div>
+  <div id="log"></div>
+</div>
+
+<div class="card">
+  <div class="mute" style="margin-bottom:8px">Live-Stand (nur hier sichtbar, bis das Ergebnis gezeigt wird)</div>
+  <table><thead><tr><th>Abstimmung</th><th>Grün</th><th>Rot</th><th>Gesamt</th></tr></thead><tbody id="tbl"></tbody></table>
+</div>
+
+<div class="card offl">
+  <div class="mute" style="margin-bottom:8px"><b style="color:#e0a060">Plan B · Offline-Modus mit Karten</b>: Wenn das Internet ausfällt, heben die Gäste rote/grüne Karten, die Platzhelfer zählen, du tippst die Zahlen hier ein. Die Leinwand zeigt dann Countdown und Balken genauso, ohne Internet.</div>
+  <div class="row">
+    <button id="oOn">Offline-Modus EIN</button>
+    <button id="oOff">Zurück zu online</button>
+    <span class="status" id="oState" style="font-size:15px"></span>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <button class="go" id="oOpen">60-s-Countdown starten</button>
+    <span class="mute">Grün</span><input class="n" id="oG" type="number" min="0" value="0">
+    <span class="mute">Rot</span><input class="n" id="oR" type="number" min="0" value="0">
+    <button id="oShow">Ergebnis zeigen</button>
+    <button id="oClose">Ausblenden</button>
+  </div>
+</div>
+
+<div class="card">
+  <div class="row"><button class="warn" id="bReset">Alle Online-Stimmen löschen (nur nach Proben)</button></div>
+</div>
+
+<script src="config.js"></script>
+<script>
+(function(){
+  var C = window.SS_CONFIG, $ = function(id){ return document.getElementById(id); };
+  var DUR = 60, state = null, results = [], sel = 0, offset = 0, autoStage = null;
+  C.rounds.forEach(function(n,i){ var b=document.createElement('button'); b.textContent=n; b.dataset.r=i; b.onclick=function(){ sel=i; paint(); if (off.on) { off.round = i; loadCounts(); pushOff(); } }; $('rounds').appendChild(b); });
+  function byRound(r){ for (var i=0;i<results.length;i++) if (results[i].round===r) return results[i]; return {round:r,rot:0,gruen:0}; }
+  function left(){ if (!state || !state.is_open || !state.opened_at) return null; return Math.max(0, Math.ceil(DUR - (Date.now() + offset - Date.parse(state.opened_at)) / 1000)); }
+  function paint(){
+    Array.prototype.forEach.call($('rounds').children, function(b){ b.classList.toggle('on', +b.dataset.r===sel); });
+    if (state) $('status').textContent = C.rounds[state.round] + ' · ' + (state.is_open ? 'OFFEN' : 'geschlossen') + (state.show_result ? ' · Ergebnis sichtbar' : '');
+    var l = left(); $('timer').textContent = l === null ? '' : l + ' s';
+    var t=''; C.rounds.forEach(function(n,i){ var r=byRound(i); t+='<tr><td>'+n+'</td><td class="g">'+r.gruen+'</td><td class="r">'+r.rot+'</td><td>'+(r.rot+r.gruen)+'</td></tr>'; });
+    $('tbl').innerHTML = t;
+  }
+  async function cmd(round, open, showRes){
+    var pin = $('pin').value.trim(); if (!pin) { $('log').textContent='Bitte zuerst die PIN eingeben.'; return false; }
+    try { var r = await ssRpc('admin_set', { p_pin: pin, p_round: round, p_open: open, p_show: showRes });
+      $('log').textContent = r.ok ? 'OK · ' + new Date().toLocaleTimeString('de-AT') : (r.reason==='pin' ? 'PIN falsch.' : 'Fehler.'); await tick(); return r.ok; }
+    catch(e){ $('log').textContent = 'Keine Verbindung: ' + e.message + ' → Plan B (Offline-Modus) nutzen.'; return false; }
+  }
+  $('bOpen').onclick = function(){ autoStage = null; cmd(sel, true, false); };
+  $('bClose').onclick = function(){ autoStage = null; cmd(state ? state.round : sel, false, false); };
+  $('bShow').onclick = function(){ autoStage = null; cmd(state ? state.round : sel, false, true); };
+  $('bHide').onclick = function(){ autoStage = null; cmd(state ? state.round : sel, false, false); };
+  $('bReset').onclick = async function(){
+    if (!confirm('Wirklich ALLE Online-Stimmen löschen? Nur nach Proben, nie während der Aufführung.')) return;
+    try { var r = await ssRpc('admin_reset', { p_pin: $('pin').value.trim() }); $('log').textContent = r.ok ? 'Alle Stimmen gelöscht.' : 'PIN falsch.'; } catch(e){ $('log').textContent='Keine Verbindung.'; }
+    tick();
+  };
+  // Automatik: bei 0 s schließen, 2 s später Ergebnis zeigen
+  setInterval(function(){
+    paint();
+    if (!$('auto').checked || !state) return;
+    var l = left();
+    if (state.is_open && l === 0 && autoStage === null) {
+      autoStage = 'closing'; var r = state.round;
+      cmd(r, false, false).then(function(ok){ if (!ok) { autoStage = null; return; }
+        setTimeout(function(){ cmd(r, false, true).then(function(){ autoStage = null; }); }, 2000); });
+    }
+  }, 250);
+  var first = true;
+  async function tick(){
+    try { var t0 = Date.now(); state = await ssRpc('get_state'); var t1 = Date.now();
+      if (state.now) offset = Date.parse(state.now) - (t0 + t1) / 2;
+      results = await ssRpc('get_results') || []; if (first) { sel = state.round; first = false; } paint(); }
+    catch(e){ $('status').textContent = 'Keine Verbindung zur Datenbank → Plan B möglich'; }
+  }
+  setInterval(tick, 1000); tick();
+
+  /* ---------- Offline-Modus: lokal an die Leinwand im selben Browser ---------- */
+  var bc = null; try { bc = new BroadcastChannel('ss_regie'); } catch(e){}
+  var off = { on:false, round:0, phase:'idle', openedMs:null, counts:{} };
+  try { var saved = JSON.parse(localStorage.getItem('ss_offline') || 'null'); if (saved) off = saved; } catch(e){}
+  function pushOff(){
+    try { localStorage.setItem('ss_offline', JSON.stringify(off)); } catch(e){}
+    if (bc) try { bc.postMessage(off); } catch(e){}
+    $('oState').textContent = off.on ? ('OFFLINE AKTIV · ' + C.rounds[off.round] + ' · ' + ({idle:'bereit',open:'Countdown läuft',closed:'geschlossen',result:'Ergebnis sichtbar'})[off.phase]) : 'Online-Modus aktiv';
+  }
+  function loadCounts(){ var c = off.counts[off.round] || {}; $('oG').value = c.gruen || 0; $('oR').value = c.rot || 0; }
+  function saveCounts(){ off.counts[off.round] = { gruen: Math.max(0, +$('oG').value || 0), rot: Math.max(0, +$('oR').value || 0) }; }
+  $('oOn').onclick = function(){ off.on = true; off.round = sel; off.phase = 'idle'; loadCounts(); pushOff(); };
+  $('oOff').onclick = function(){ off.on = false; pushOff(); };
+  $('oOpen').onclick = function(){ if (!off.on) { off.on = true; } off.round = sel; off.phase = 'open'; off.openedMs = Date.now(); loadCounts(); pushOff();
+    setTimeout(function(){ if (off.phase === 'open' && off.round === sel) { off.phase = 'closed'; pushOff(); } }, DUR * 1000 + 500); };
+  $('oShow').onclick = function(){ off.on = true; off.round = sel; saveCounts(); off.phase = 'result'; pushOff(); };
+  $('oClose').onclick = function(){ off.phase = 'closed'; pushOff(); };
+  $('oG').oninput = $('oR').oninput = function(){ saveCounts(); };
+  loadCounts(); pushOff();
+})();
+</script>
+</body>
+</html>

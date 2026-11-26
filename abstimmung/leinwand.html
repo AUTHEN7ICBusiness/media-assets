@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Schicksalsschlag – Leinwand</title>
+<style>
+  :root { --bg:#0b0b0b; --fg:#f2e6c4; --gold:#c9a54c; --mute:#8a857a; --rot:#d63b2e; --gruen:#2ea85a; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html,body { height:100%; background:var(--bg); color:var(--fg); font-family:Georgia,"Times New Roman",serif; overflow:hidden; cursor:none; }
+  .screen { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:5vh 6vw; opacity:0; transition:opacity .6s; pointer-events:none; }
+  .screen.on { opacity:1; }
+  .kicker { font-family:Arial,Helvetica,sans-serif; font-size:2.4vh; letter-spacing:.4em; color:var(--gold); text-transform:uppercase; font-weight:700; }
+  .title { font-size:9vh; font-weight:700; letter-spacing:.06em; margin:2vh 0; }
+  .rule { width:22vw; height:2px; background:var(--gold); margin:1.5vh auto; }
+  .big { font-size:5.5vh; }
+  .sub { font-family:Arial,Helvetica,sans-serif; font-size:2.8vh; color:var(--mute); margin-top:2vh; }
+  .qrbox { background:#fff; padding:2vh; border-radius:1.2vh; display:inline-block; margin:2.5vh 0 1.5vh; }
+  .qrbox img, .qrbox canvas { display:block; width:36vh !important; height:36vh !important; }
+  .url { font-family:Arial,Helvetica,sans-serif; font-size:2.4vh; color:var(--mute); }
+  .corner { position:absolute; right:3vw; bottom:4vh; display:flex; align-items:center; gap:1.5vw; text-align:left; }
+  .corner .qrbox { margin:0; padding:1vh; }
+  .corner .qrbox img, .corner .qrbox canvas { width:15vh !important; height:15vh !important; }
+  .count { font-size:30vh; font-weight:700; line-height:1; font-variant-numeric:tabular-nums; color:#e8c468; transition:color .3s, transform .15s; }
+  .count.hot { color:var(--rot); }
+  .count.beat { transform:scale(1.04); }
+  .prog { width:62vw; height:1.2vh; background:#333; border-radius:1vh; overflow:hidden; margin-top:3vh; }
+  .prog i { display:block; height:100%; background:var(--gold); width:100%; transition:width .25s linear; }
+  .legend { font-family:Arial,Helvetica,sans-serif; font-size:3.4vh; margin-top:3vh; }
+  .legend b.r { color:var(--rot); } .legend b.g { color:var(--gruen); }
+  .res { display:flex; gap:6vw; align-items:flex-end; justify-content:center; width:66vw; height:56vh; margin-top:3vh; }
+  .col { flex:1; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; height:100%; }
+  .bar { width:100%; border-radius:1vh 1vh 0 0; height:0%; }
+  .col.rot .bar { background:var(--rot); } .col.gruen .bar { background:var(--gruen); }
+  .num { font-size:9vh; font-weight:700; font-variant-numeric:tabular-nums; margin-bottom:1.2vh; }
+  .num small { display:block; font-size:3vh; color:var(--mute); font-family:Arial,Helvetica,sans-serif; }
+  .lab { font-family:Arial,Helvetica,sans-serif; font-size:3vh; letter-spacing:.15em; margin-top:2vh; font-weight:700; }
+  .verdict { font-size:4.5vh; margin-top:3vh; min-height:6vh; color:var(--gold); opacity:0; transition:opacity 1s; }
+  .verdict.on { opacity:1; }
+  .hist { display:flex; gap:3vw; width:84vw; height:56vh; margin-top:4vh; align-items:stretch; }
+  .hcol { flex:1; display:flex; flex-direction:column; }
+  .stack { flex:1; display:flex; flex-direction:column; border-radius:1vh; overflow:hidden; background:#151515; }
+  .stack .r, .stack .g { transition:flex-grow 1.6s ease; display:flex; align-items:center; justify-content:center; font-family:Arial,Helvetica,sans-serif; font-size:3.4vh; font-weight:800; color:#fff; }
+  .stack .r { background:var(--rot); } .stack .g { background:var(--gruen); }
+  .hlab { font-family:Arial,Helvetica,sans-serif; font-size:2.3vh; color:var(--mute); margin-top:1.6vh; letter-spacing:.08em; }
+  .status { position:absolute; left:2vw; bottom:2vh; font-family:Arial,Helvetica,sans-serif; font-size:1.7vh; color:#a55; }
+  .help { position:absolute; left:2vw; top:2vh; font-family:Arial,Helvetica,sans-serif; font-size:1.7vh; color:#888; line-height:1.6; background:#000c; padding:1vh 1vw; border-radius:.6vh; }
+</style>
+</head>
+<body>
+<div class="screen" id="sQR">
+  <div class="kicker">Aktenheld präsentiert</div>
+  <div class="title">SCHICKSALSSCHLAG</div>
+  <div class="big">Heute urteilen Sie.</div>
+  <div class="qrbox" id="qrBig"></div>
+  <div class="url" id="urlBig"></div>
+  <div class="sub">Scannen und Seite offen lassen. Der Vorsitzende sagt Ihnen, wann Sie urteilen.</div>
+</div>
+<div class="screen" id="sOpen">
+  <div class="kicker" id="openRound"></div>
+  <div class="title" style="font-size:6vh;margin:1vh 0">SCHÖFFEN, IHR URTEIL.</div>
+  <div class="count" id="openTimer">60</div>
+  <div class="prog"><i id="openProg"></i></div>
+  <div class="legend"><b class="g">GRÜN</b> nicht schuldig &nbsp;·&nbsp; <b class="r">ROT</b> schuldig</div>
+  <div class="sub" id="openCountLine"><span id="openCount">0</span> Stimmen abgegeben</div>
+  <div class="corner" id="openCorner"><div class="qrbox" id="qrSmall"></div><div class="url" style="max-width:20vw">Noch nicht verbunden?<br>Jetzt scannen.</div></div>
+</div>
+<div class="screen" id="sClosed">
+  <div class="kicker" id="closedRound"></div>
+  <div class="title" style="font-size:7vh">Die Abstimmung ist geschlossen.</div>
+  <div class="rule"></div>
+  <div class="sub" id="closedCount"></div>
+</div>
+<div class="screen" id="sResult">
+  <div class="kicker" id="resRound"></div>
+  <div class="res">
+    <div class="col gruen"><div class="num" id="nGruen">0<small></small></div><div class="bar" id="barGruen"></div><div class="lab">NICHT SCHULDIG</div></div>
+    <div class="col rot"><div class="num" id="nRot">0<small></small></div><div class="bar" id="barRot"></div><div class="lab">SCHULDIG</div></div>
+  </div>
+  <div class="verdict" id="verdict"></div>
+</div>
+<div class="screen" id="sHist">
+  <div class="kicker">Ihr Urteil im Verlauf des Abends</div>
+  <div class="hist" id="hist"></div>
+  <div class="big" style="margin-top:3vh;color:var(--gold)">„Ich war mir so sicher.“</div>
+</div>
+<div class="screen" id="sBlack"></div>
+<div class="status" id="status"></div>
+<div class="help" id="help">
+  <b>Leinwand-Tasten</b><br>
+  F = Vollbild · S = Herzschlag an/aus (vorher einmal klicken oder Taste drücken, damit der Browser Ton erlaubt)<br>
+  Q = QR-Code · V = Verlauf · B = Schwarz · A = automatisch (folgt der Regie)<br>
+  H = diese Hilfe ein/aus
+</div>
+
+<script src="qrcode-generator.js"></script>
+<script src="config.js"></script>
+<script>
+(function(){
+  var C = window.SS_CONFIG, $ = function(id){ return document.getElementById(id); };
+  var DUR = 60;
+  var params = new URLSearchParams(location.search);
+  var voteUrl = params.get('vote') || C.voteUrl || 'https://BITTE-ABSTIMMUNGS-URL-EINTRAGEN';
+  $('urlBig').textContent = voteUrl.replace(/^https?:\/\//,'');
+  function qr(el, size){
+    try { var q = qrcode(0, 'M'); q.addData(voteUrl); q.make();
+      var img = new Image(); img.src = q.createDataURL(Math.max(2, Math.floor(size / q.getModuleCount())), 0); img.alt = 'QR'; el.appendChild(img); }
+    catch(e){ el.textContent = 'QR fehlt'; }
+  }
+  qr($('qrBig'), 512); qr($('qrSmall'), 256);
+
+  /* ---------- Herzschlag über WebAudio, braucht kein Internet ---------- */
+  var ac = null, soundOn = true, nextBeat = 0;
+  function unlock(){ try { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch(e){} }
+  function thump(t, amp, f){
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(f + 35, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.08);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(amp, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+    o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.25);
+  }
+  function pulse(delayMs){ setTimeout(function(){ $('openTimer').classList.add('beat'); setTimeout(function(){ $('openTimer').classList.remove('beat'); }, 120); }, delayMs); }
+  function heartbeat(left){
+    if (!ac || !soundOn || ac.state !== 'running') return;
+    var now = ac.currentTime;
+    if (nextBeat < now) nextBeat = now + 0.05;
+    var gap = 60 / (left <= 10 ? 112 : 64);
+    while (nextBeat < now + 0.3) { thump(nextBeat, 0.9, 52); thump(nextBeat + gap * 0.28, 0.55, 48); pulse(Math.max(0, (nextBeat - now) * 1000)); nextBeat += gap; }
+  }
+  function boom(){ if (ac && soundOn && ac.state === 'running') thump(ac.currentTime + 0.02, 1, 38); }
+
+  /* ---------- Zustand: online über die Datenbank oder offline vom Regie-Laptop (Karten) ---------- */
+  var manual = null, state = null, results = [], fails = 0, current = null, offset = 0, offline = null;
+  var shownResultKey = null, zeroDone = false;
+  try { offline = JSON.parse(localStorage.getItem('ss_offline') || 'null'); } catch(e){}
+  try { var bc = new BroadcastChannel('ss_regie'); bc.onmessage = function(ev){ offline = ev.data; render(); }; } catch(e){}
+  window.addEventListener('storage', function(ev){ if (ev.key === 'ss_offline') { try { offline = JSON.parse(ev.newValue || 'null'); } catch(e){} render(); } });
+
+  function byRound(r){
+    if (offline && offline.on) { var c = (offline.counts || {})[r] || {}; return { round:r, rot:+c.rot||0, gruen:+c.gruen||0 }; }
+    for (var i=0;i<results.length;i++) if (results[i].round===r) return results[i]; return {round:r, rot:0, gruen:0};
+  }
+  function eff(){
+    if (offline && offline.on) return { round: offline.round, is_open: offline.phase === 'open', show_result: offline.phase === 'result', openedMs: offline.openedMs, local: true };
+    if (!state) return null;
+    return { round: state.round, is_open: state.is_open, show_result: state.show_result, openedMs: state.opened_at ? Date.parse(state.opened_at) : null, local: false };
+  }
+  function nowFor(s){ return s.local ? Date.now() : Date.now() + offset; }
+  function show(id){ if (current===id) return; current=id; ['sQR','sOpen','sClosed','sResult','sHist','sBlack'].forEach(function(x){ $(x).classList.toggle('on', x===id); }); }
+
+  function countUp(el, to, ms){
+    var t0 = performance.now();
+    (function step(t){ var k = Math.min(1, (t - t0) / ms); el.firstChild.nodeValue = Math.round(to * (1 - Math.pow(1-k, 3))) + ' %'; if (k < 1) requestAnimationFrame(step); })(t0);
+  }
+  function animateBars(r, isLast){
+    // Phase 1: beide Balken steigen gemeinsam bis zum kleineren Anteil. Kurze Pause.
+    // Phase 2: der Balken mit mehr Stimmen steigt weiter.
+    var tot = r.rot + r.gruen, pr = tot ? r.rot / tot : 0, pg = tot ? r.gruen / tot : 0;
+    var MAXH = 88, hMin = Math.min(pr, pg) * MAXH;
+    var bR = $('barRot'), bG = $('barGruen');
+    [bR, bG].forEach(function(b){ b.style.transition = 'none'; b.style.height = '0%'; });
+    $('nRot').firstChild.nodeValue = ''; $('nGruen').firstChild.nodeValue = '';
+    $('nRot').lastChild.textContent = ''; $('nGruen').lastChild.textContent = '';
+    $('verdict').classList.remove('on');
+    void bR.offsetHeight;
+    setTimeout(function(){ [bR, bG].forEach(function(b){ b.style.transition = 'height 2.4s cubic-bezier(.25,.7,.3,1)'; b.style.height = hMin + '%'; }); }, 200);
+    setTimeout(function(){
+      [bR, bG].forEach(function(b){ b.style.transition = 'height 2.2s cubic-bezier(.3,.6,.2,1)'; });
+      bR.style.height = (pr * MAXH) + '%'; bG.style.height = (pg * MAXH) + '%';
+      countUp($('nRot'), Math.round(pr*100), 2200); countUp($('nGruen'), Math.round(pg*100), 2200);
+      $('nRot').lastChild.textContent = r.rot + ' Stimmen'; $('nGruen').lastChild.textContent = r.gruen + ' Stimmen';
+      boom();
+    }, 3800);
+    setTimeout(function(){
+      $('verdict').textContent = !tot ? 'Keine Stimmen.' : (r.rot === r.gruen ? 'Stimmengleichheit. Im Zweifel für den Angeklagten.' :
+        (r.rot > r.gruen ? (isLast ? 'Die Schöffen sagen: SCHULDIG.' : 'Die Mehrheit hält ihn derzeit für schuldig.')
+                         : (isLast ? 'Die Schöffen sagen: NICHT SCHULDIG.' : 'Die Mehrheit hält ihn derzeit für nicht schuldig.')));
+      $('verdict').classList.add('on');
+    }, 6400);
+  }
+  function renderHist(){
+    var h = $('hist'); h.innerHTML = '';
+    for (var i=1;i<C.rounds.length;i++){
+      var r = byRound(i), tot = r.rot + r.gruen;
+      var col = document.createElement('div'); col.className = 'hcol';
+      var st = document.createElement('div'); st.className = 'stack';
+      var red = document.createElement('div'); red.className='r'; var gr = document.createElement('div'); gr.className='g';
+      red.style.flexGrow = tot ? r.rot : 0; gr.style.flexGrow = tot ? r.gruen : 0;
+      red.textContent = tot && r.rot ? Math.round(r.rot/tot*100)+' %' : ''; gr.textContent = tot && r.gruen ? Math.round(r.gruen/tot*100)+' %' : '';
+      if (!tot) st.style.opacity = .3;
+      st.appendChild(gr); st.appendChild(red);
+      var lab = document.createElement('div'); lab.className='hlab'; lab.textContent = C.rounds[i];
+      col.appendChild(st); col.appendChild(lab); h.appendChild(col);
+    }
+  }
+  function render(){
+    if (manual==='qr') return show('sQR');
+    if (manual==='black') return show('sBlack');
+    if (manual==='hist') { renderHist(); return show('sHist'); }
+    var s = eff(); if (!s) return show('sQR');
+    var r = byRound(s.round), tot = r.rot + r.gruen;
+    $('status').textContent = s.local ? 'Offline-Modus (Karten)' : (fails >= 3 ? 'Keine Verbindung zur Abstimmung' : '');
+    if (s.is_open) {
+      var left = s.openedMs ? Math.max(0, Math.ceil(DUR - (nowFor(s) - s.openedMs) / 1000)) : DUR;
+      $('openRound').textContent = C.rounds[s.round] || '';
+      $('openCount').textContent = tot;
+      $('openCountLine').style.visibility = s.local ? 'hidden' : 'visible';
+      $('openCorner').style.visibility = s.local ? 'hidden' : 'visible';
+      $('openTimer').textContent = left; $('openTimer').classList.toggle('hot', left <= 10);
+      $('openProg').style.width = (left / DUR * 100) + '%';
+      if (left > 0) { heartbeat(left); zeroDone = false; } else if (!zeroDone) { boom(); zeroDone = true; }
+      shownResultKey = null;
+      return show('sOpen');
+    }
+    if (s.show_result) {
+      $('resRound').textContent = C.rounds[s.round] || '';
+      var key = s.round + ':' + r.rot + ':' + r.gruen;
+      show('sResult');
+      if (shownResultKey !== key) { shownResultKey = key; animateBars(r, s.round === C.rounds.length - 1); }
+      return;
+    }
+    shownResultKey = null;
+    if (tot || s.local) { $('closedRound').textContent = C.rounds[s.round] || ''; $('closedCount').textContent = s.local ? 'Die Stimmen werden ausgezählt.' : (tot + ' Stimmen. Das Ergebnis folgt.'); return show('sClosed'); }
+    show('sQR');
+  }
+  async function poll(){
+    try {
+      var t0 = Date.now(), st = await ssRpc('get_state'), t1 = Date.now();
+      if (st && st.now) offset = Date.parse(st.now) - (t0 + t1) / 2;
+      state = st; results = (await ssRpc('get_results')) || []; fails = 0;
+    } catch(e){ fails++; }
+    setTimeout(poll, 1000);
+  }
+  setInterval(render, 250);
+  document.addEventListener('click', unlock);
+  window.addEventListener('message', function(ev){ if (ev.data && ev.data.ssKey) handleKey(ev.data.ssKey); });
+  document.addEventListener('keydown', function(e){ handleKey(e.key); });
+  function handleKey(key){
+    unlock();
+    var k = String(key).toLowerCase();
+    if (k==='q') manual = manual==='qr' ? null : 'qr';
+    else if (k==='v') manual = manual==='hist' ? null : 'hist';
+    else if (k==='b') manual = manual==='black' ? null : 'black';
+    else if (k==='a') manual = null;
+    else if (k==='s') soundOn = !soundOn;
+    else if (k==='nohelp') $('help').style.display = 'none';
+    else if (k==='h') $('help').style.display = $('help').style.display==='none' ? '' : 'none';
+    else if (k==='f') { if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen(); $('help').style.display='none'; }
+    current = null; shownResultKey = null; render();
+  }
+  poll(); render();
+})();
+</script>
+</body>
+</html>
